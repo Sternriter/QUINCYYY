@@ -2,160 +2,126 @@ package com.example.quincy.UI.QUINCY.Home;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+import android.view.*;
+import androidx.annotation.*;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.*;
 
 import com.example.quincy.R;
 import com.example.quincy.UI.QUINCY.Adapter.MangaAdapter;
+import com.example.quincy.UI.QUINCY.Main.MangaDetailActivity;
 import com.example.quincy.UI.QUINCY.Main.SeeMoreActivity;
 import com.example.quincy.data.model.MangaModel;
 import com.example.quincy.viewmodel.MangaViewModel;
 
 import java.util.List;
+import java.util.Locale;
 
 public class FragmentHome extends Fragment {
 
-    private RecyclerView rvLatestManga, rvMostPopular;
-    private TextView tvSeeMoreLatest, tvSeeMorePopular;
-    private MangaViewModel mangaViewModel;
+    private RecyclerView latest, popular;
+    private MangaViewModel mangaVM;
+    private FeaturedBanner banner;
 
     @Nullable
     @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState) {
-
-        return inflater.inflate(
-                R.layout.fragment_home, container, false);
+    public View onCreateView(@NonNull LayoutInflater inflater,
+                             @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_home, container, false);
     }
 
     @Override
-    public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState) {
-
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        rvLatestManga = view.findViewById(R.id.rvLatestManga);
-        rvMostPopular = view.findViewById(R.id.rvMostPopular);
-        tvSeeMoreLatest = view.findViewById(R.id.tvSeeMoreLatest);
-        tvSeeMorePopular = view.findViewById(R.id.tvSeeMorePopular);
+        latest = view.findViewById(R.id.rvLatestManga);
+        popular = view.findViewById(R.id.rvMostPopular);
 
-        rvLatestManga.setLayoutManager(
-                new LinearLayoutManager(
-                        requireContext(),
-                        LinearLayoutManager.HORIZONTAL,
-                        false));
+        latest.setLayoutManager(new LinearLayoutManager(
+                requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        popular.setLayoutManager(new LinearLayoutManager(
+                requireContext(), LinearLayoutManager.HORIZONTAL, false));
 
-        rvMostPopular.setLayoutManager(
-                new LinearLayoutManager(
-                        requireContext(),
-                        LinearLayoutManager.HORIZONTAL,
-                        false));
+        mangaVM = new ViewModelProvider(this).get(MangaViewModel.class);
+        banner = new FeaturedBanner(requireContext(), view);
 
-        mangaViewModel = new ViewModelProvider(this)
-                .get(MangaViewModel.class);
+        loadLatest();
+        loadPopular();
+        setupSeeMore(view);
+    }
 
-        // Latest Manga e
-        mangaViewModel.getLatestMangaList(10, 0)
-                .observe(getViewLifecycleOwner(), mangaList -> {
+    // load latest
+    private void loadLatest() {
+        mangaVM.getLatestMangaList(10, 0).observe(getViewLifecycleOwner(), list -> {
+            if (list == null || list.isEmpty()) return;
 
-                    if (mangaList != null) {
-                        MangaAdapter adapter =
-                                new MangaAdapter(mangaList);
+            banner.bind(list.get(0));
 
-                        rvLatestManga.setAdapter(adapter);
-
-                        loadChapters(mangaList, adapter);
-                        loadRatings(mangaList, adapter); // <-- Load Rating untuk Latest
-                    }
-                });
-
-        // Most Popular Manga e
-        mangaViewModel.getPopularMangaList(10, 0)
-                .observe(getViewLifecycleOwner(), mangaList -> {
-
-                    if (mangaList != null) {
-                        MangaAdapter adapter =
-                                new MangaAdapter(mangaList);
-
-                        rvMostPopular.setAdapter(adapter);
-
-                        loadChapters(mangaList, adapter);
-                        loadRatings(mangaList, adapter); // <-- Load Rating untuk Popular
-                    }
-                });
-
-        // See More Latest e
-        tvSeeMoreLatest.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    requireContext(), SeeMoreActivity.class);
-
-            intent.putExtra("CATEGORY_TYPE", "LATEST");
-            startActivity(intent);
-        });
-
-        // See More Popular e
-        tvSeeMorePopular.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    requireContext(), SeeMoreActivity.class);
-
-            intent.putExtra("CATEGORY_TYPE", "POPULAR");
-            startActivity(intent);
+            MangaAdapter adapter = new MangaAdapter(list, this::openDetail);
+            latest.setAdapter(adapter);
+            loadRatings(list, adapter);
         });
     }
 
-    // Memuat nomor chapter untuk setiap manga e
-    private void loadChapters(
-            List<MangaModel> mangaList,
-            MangaAdapter adapter) {
+    // load popular
+    private void loadPopular() {
+        mangaVM.getPopularMangaList(10, 0).observe(getViewLifecycleOwner(), list -> {
+            if (list == null || list.isEmpty()) return;
 
-        for (MangaModel manga : mangaList) {
+            MangaAdapter adapter = new MangaAdapter(list, this::openDetail);
+            popular.setAdapter(adapter);
+            loadRatings(list, adapter);
+        });
+    }
 
-            if (manga.getId() == null) {
-                continue;
-            }
+    // set rating
+    private void loadRatings(List<MangaModel> list, MangaAdapter adapter) {
+        if (list == null || adapter == null) return;
 
-            mangaViewModel.getLatestChapter(manga.getId())
-                    .observe(getViewLifecycleOwner(), chapter -> {
+        for (MangaModel manga : list) {
+            if (manga == null || manga.getMangaId() == null ||
+                    manga.getMangaId().trim().isEmpty()) continue;
 
-                        if (chapter != null && !chapter.trim().isEmpty()) {
-                            adapter.setChapterForManga(
-                                    manga.getId(), chapter);
-                        }
-                    });
+            Double rating = manga.getWeightedScore();
+            if (rating == null || rating == 0.0)
+                rating = manga.getUserRate();
+
+            if (rating != null && rating > 0)
+                adapter.setRatingForManga(
+                        manga.getMangaId(),
+                        String.format(Locale.US, "%.1f", rating)
+                );
         }
     }
 
-    // Memuat rating statistik untuk setiap manga e
-    private void loadRatings(
-            List<MangaModel> mangaList,
-            MangaAdapter adapter) {
+    // tombol see more
+    private void setupSeeMore(View view) {
+        View latestBtn = view.findViewById(R.id.tvSeeMoreLatest);
+        View popularBtn = view.findViewById(R.id.tvSeeMorePopular);
 
-        for (MangaModel manga : mangaList) {
+        if (latestBtn != null)
+            latestBtn.setOnClickListener(v -> openSeeMore("Latest"));
 
-            if (manga.getId() == null) {
-                continue;
-            }
+        if (popularBtn != null)
+            popularBtn.setOnClickListener(v -> openSeeMore("Most Popular"));
+    }
 
-            mangaViewModel.getMangaRating(manga.getId())
-                    .observe(getViewLifecycleOwner(), rating -> {
+    // buka see more
+    private void openSeeMore(String title) {
+        Intent intent = new Intent(requireContext(), SeeMoreActivity.class);
+        intent.putExtra("TITLE", title);
+        startActivity(intent);
+    }
 
-                        if (rating != null && !rating.trim().isEmpty()) {
-                            adapter.setRatingForManga(
-                                    manga.getId(), rating);
-                        }
-                    });
-        }
+    // buka detail
+    private void openDetail(MangaModel manga) {
+        if (manga == null || manga.getMangaId() == null ||
+                manga.getMangaId().trim().isEmpty()) return;
+
+        Intent intent = new Intent(requireContext(), MangaDetailActivity.class);
+        intent.putExtra("MANGA_ID", manga.getMangaId());
+        startActivity(intent);
     }
 }

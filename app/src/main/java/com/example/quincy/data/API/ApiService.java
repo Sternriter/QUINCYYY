@@ -1,46 +1,116 @@
 package com.example.quincy.data.API;
 
+import com.example.quincy.data.model.ApiResponse;
+import com.example.quincy.data.model.ChapterDetailData;
+import com.example.quincy.data.model.ChapterListItem;
+import com.example.quincy.data.model.MangaDetailResponse;
 import com.example.quincy.data.model.MangaResponse;
-import com.example.quincy.data.model.ChapterResponse;
+import com.example.quincy.data.model.RecommendationResponse;
 
-import okhttp3.ResponseBody;
+import java.util.List;
+
 import retrofit2.Call;
+import retrofit2.http.Body;
 import retrofit2.http.GET;
+import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
 public interface ApiService {
 
-    // Latest Manga e
-    @GET("manga")
+    // home recommendation
+    @GET("v1/manga/recommendation/lists/home")
+    Call<RecommendationResponse> getHomeRecommendations();
+
+
+    // manga terbaru
+    @GET("v1/manga/list")
     Call<MangaResponse> getLatestManga(
-            @Query("limit") int limit,
+            @Query("type") String type,
+            @Query("is_update") boolean isUpdate,
+            @Query("sort") String sort,
+            @Query("sort_order") String sortOrder,
             @Query("offset") int offset,
-            @Query("includes[]") String includeCover,
-            @Query("order[latestUploadedChapter]") String orderLatest
+            @Query("limit") int limit
     );
 
-    // Most Popular Manga e
-    @GET("manga")
+
+    // search manga
+    @GET("v1/manga/list")
+    Call<MangaResponse> searchManga(
+            @Query("q") String query,
+            @Query("offset") int offset,
+            @Query("limit") int limit
+    );
+
+
+    // search + genre + status
+    @GET("v1/manga/list")
+    Call<MangaResponse> getMangaByGenre(
+            @Query("q") String query,
+            @Query("genre") String genre,
+            @Query("status") Integer status,
+            @Query("sort") String sort,
+            @Query("sort_order") String sortOrder,
+            @Query("offset") int offset,
+            @Query("limit") int limit
+    );
+
+
+    // manga populer
+    @GET("v1/manga/top")
     Call<MangaResponse> getPopularManga(
-            @Query("limit") int limit,
-            @Query("offset") int offset,
-            @Query("includes[]") String includeCover,
-            @Query("order[followedCount]") String orderPopular
+            @Query("filter") String filter,
+            @Query("limit") int limit
     );
 
-    // ngambil daftar chapter manga e
-    @GET("manga/{id}/feed")
-    Call<ChapterResponse> getMangaChapters(
-            @Path("id") String mangaId,
-            @Query("limit") int limit,
-            @Query("translatedLanguage[]") String language,
-            @Query("order[chapter]") String order
-    );
 
-    // ngambil rating manga e
-    @GET("statistics/manga/{id}")
-    Call<ResponseBody> getMangaStatistics(
+    // detail manga
+    @GET("v1/manga/detail/{id}")
+    Call<MangaDetailResponse> getMangaDetail(
             @Path("id") String mangaId
     );
+
+
+    // daftar chapter
+    @GET("v1/chapter/{id}/list")
+    Call<ApiResponse<List<ChapterListItem>>> getChapterList(
+            @Path("id") String mangaId,
+            @Query("sort_by") String sortBy,
+            @Query("sort_order") String sortOrder,
+            @Query("limit") int limit
+    );
+
+
+    // detail chapter
+    @GET("v1/chapter/detail/{id}")
+    Call<ApiResponse<ChapterDetailData>> getChapterDetail(
+            @Path("id") String chapterId
+    );
+
+
+    // tambah jumlah view chapter
+    @POST("v1/chapter/add-view")
+    Call<Void> addChapterView(
+            @Body AddViewRequest request
+    );
+
+
+    // data untuk tambah view
+    class AddViewRequest {
+
+        @com.google.gson.annotations.SerializedName("manga_id")
+        public final String mangaId;
+
+        @com.google.gson.annotations.SerializedName("chapter_id")
+        public final String chapterId;
+
+        public AddViewRequest(
+                String mangaId,
+                String chapterId
+        ) {
+            this.mangaId = mangaId;
+            this.chapterId = chapterId;
+        }
+    }
 }

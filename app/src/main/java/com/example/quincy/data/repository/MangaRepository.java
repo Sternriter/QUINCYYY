@@ -1,145 +1,261 @@
 package com.example.quincy.data.repository;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.quincy.data.API.ApiService;
-import com.example.quincy.data.model.MangaModel;
-import com.example.quincy.data.model.MangaResponse;
-import com.example.quincy.data.model.ChapterResponse;
+import com.example.quincy.data.model.*;
 
-import java.util.List;
+import java.util.*;
 
-import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class MangaRepository {
 
-    private final ApiService apiService;
+    private final ApiService api;
 
-    public MangaRepository(ApiService apiService) {
-        this.apiService = apiService;
+    public MangaRepository(ApiService api) {
+        this.api = api;
     }
 
-    // Mengambil Latest Manga e
+    // home recommendation
+    public LiveData<List<MangaModel>> getHomeRecommendations() {
+        MutableLiveData<List<MangaModel>> result = new MutableLiveData<>();
+
+        api.getHomeRecommendations().enqueue(new Callback<RecommendationResponse>() {
+            @Override
+            public void onResponse(Call<RecommendationResponse> call,
+                                   Response<RecommendationResponse> response) {
+                result.setValue(
+                        response.isSuccessful() && response.body() != null &&
+                                response.body().getData() != null
+                                ? response.body().getData().getMangaList()
+                                : new ArrayList<>()
+                );
+            }
+
+            @Override
+            public void onFailure(Call<RecommendationResponse> call, Throwable t) {
+                result.setValue(new ArrayList<>());
+            }
+        });
+
+        return result;
+    }
+
+    // latest
+    public LiveData<MangaPage> getLatestMangaPage(int limit, int offset) {
+        MutableLiveData<MangaPage> result = new MutableLiveData<>();
+
+        api.getLatestManga(
+                "project", true, "latest", "desc", offset, limit
+        ).enqueue(new Callback<MangaResponse>() {
+            @Override
+            public void onResponse(Call<MangaResponse> call,
+                                   Response<MangaResponse> response) {
+
+                result.setValue(
+                        response.isSuccessful() && response.body() != null &&
+                                response.body().getData() != null
+                                ? new MangaPage(
+                                response.body().getData(),
+                                response.body().hasNext()
+                        )
+                                : new MangaPage(new ArrayList<>(), false)
+                );
+            }
+
+            @Override
+            public void onFailure(Call<MangaResponse> call, Throwable t) {
+                result.setValue(new MangaPage(new ArrayList<>(), false));
+            }
+        });
+
+        return result;
+    }
+
+    // latest list
     public LiveData<List<MangaModel>> getLatestMangaList(int limit, int offset) {
-        MutableLiveData<List<MangaModel>> liveData = new MutableLiveData<>();
+        MutableLiveData<List<MangaModel>> result = new MutableLiveData<>();
 
-        apiService.getLatestManga(limit, offset, "cover_art", "desc").enqueue(new Callback<MangaResponse>() {
+        api.getLatestManga(
+                "project", true, "latest", "desc", offset, limit
+        ).enqueue(new Callback<MangaResponse>() {
             @Override
-            public void onResponse(@NonNull Call<MangaResponse> call, @NonNull Response<MangaResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    liveData.setValue(response.body().getData());
-                } else {
-                    liveData.setValue(null);
-                }
+            public void onResponse(Call<MangaResponse> call,
+                                   Response<MangaResponse> response) {
+
+                result.setValue(
+                        response.isSuccessful() && response.body() != null &&
+                                response.body().getData() != null
+                                ? response.body().getData()
+                                : new ArrayList<>()
+                );
             }
 
             @Override
-            public void onFailure(@NonNull Call<MangaResponse> call, @NonNull Throwable t) {
-                liveData.setValue(null);
-            }
-        });
-
-        return liveData;
-    }
-
-    // Mengambil Most Popular Manga e
-    public LiveData<List<MangaModel>> getPopularMangaList(int limit, int offset) {
-        MutableLiveData<List<MangaModel>> liveData = new MutableLiveData<>();
-
-        apiService.getPopularManga(limit, offset, "cover_art", "desc").enqueue(new Callback<MangaResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<MangaResponse> call, @NonNull Response<MangaResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    liveData.setValue(response.body().getData());
-                } else {
-                    liveData.setValue(null);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<MangaResponse> call, @NonNull Throwable t) {
-                liveData.setValue(null);
+            public void onFailure(Call<MangaResponse> call, Throwable t) {
+                result.setValue(new ArrayList<>());
             }
         });
 
-        return liveData;
+        return result;
     }
 
-    // Ngambil Nomor Chapter Dari Manga
-    public LiveData<String> getLatestChapter(String mangaId) {
-        MutableLiveData<String> liveData = new MutableLiveData<>();
+    // search + genre
+    public LiveData<MangaPage> searchManga(
+            String q,
+            int limit,
+            int offset,
+            List<String> genreIds,
+            List<String> statuses) {
 
-        apiService.getMangaChapters(mangaId, 1, "en", "desc").enqueue(new Callback<ChapterResponse>() {
+        MutableLiveData<MangaPage> result = new MutableLiveData<>();
+
+        String genre = genreIds != null && !genreIds.isEmpty()
+                ? String.join(",", genreIds)
+                : null;
+
+        api.getMangaByGenre(
+                q, genre, null, "latest", "desc", offset, limit
+        ).enqueue(new Callback<MangaResponse>() {
             @Override
-            public void onResponse(@NonNull Call<ChapterResponse> call, @NonNull Response<ChapterResponse> response) {
-                if (response.isSuccessful() && response.body() != null
-                        && response.body().getData() != null
-                        && !response.body().getData().isEmpty()
-                        && response.body().getData().get(0).getAttributes() != null) {
+            public void onResponse(Call<MangaResponse> call,
+                                   Response<MangaResponse> response) {
 
-                    String chapter = response.body().getData().get(0).getAttributes().getChapter();
-                    if (chapter != null && !chapter.trim().isEmpty()) {
-                        liveData.setValue(chapter);
-                    } else {
-                        liveData.setValue(null);
-                    }
-                } else {
-                    liveData.setValue(null);
-                }
+                result.setValue(
+                        response.isSuccessful() && response.body() != null &&
+                                response.body().getData() != null
+                                ? new MangaPage(
+                                response.body().getData(),
+                                response.body().hasNext()
+                        )
+                                : new MangaPage(new ArrayList<>(), false)
+                );
             }
 
             @Override
-            public void onFailure(@NonNull Call<ChapterResponse> call, @NonNull Throwable t) {
-                liveData.setValue(null);
+            public void onFailure(Call<MangaResponse> call, Throwable t) {
+                result.setValue(new MangaPage(new ArrayList<>(), false));
             }
         });
 
-        return liveData;
+        return result;
     }
 
-    //Responbody buat Rating Manga
-    public LiveData<String> getMangaRating(String mangaId) {
-        MutableLiveData<String> liveData = new MutableLiveData<>();
+    // ambil genre
+    public LiveData<List<TagModel>> getGenres() {
+        MutableLiveData<List<TagModel>> result = new MutableLiveData<>();
 
-        apiService.getMangaStatistics(mangaId).enqueue(new Callback<ResponseBody>() {
+        api.searchManga(null, 0, 100).enqueue(new Callback<MangaResponse>() {
             @Override
-            public void onResponse(@NonNull Call<ResponseBody> call, @NonNull Response<ResponseBody> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    try {
-                        String jsonString = response.body().string();
-                        // Parsing  mengambil nilai bayesian rating
-                        if (jsonString.contains(mangaId) && jsonString.contains("bayesian")) {
-                            int bayesianIndex = jsonString.indexOf("bayesian");
-                            int colonIndex = jsonString.indexOf(":", bayesianIndex);
-                            int commaIndex = jsonString.indexOf(",", colonIndex);
-                            if (commaIndex == -1) {
-                                commaIndex = jsonString.indexOf("}", colonIndex);
+            public void onResponse(Call<MangaResponse> call,
+                                   Response<MangaResponse> response) {
+
+                Map<String, String> genres = new HashMap<>();
+
+                if (response.isSuccessful() && response.body() != null &&
+                        response.body().getData() != null) {
+
+                    for (MangaModel manga : response.body().getData()) {
+                        if (manga.getTaxonomy() == null) continue;
+
+                        List<MangaModel.TaxonomyItem> list =
+                                manga.getTaxonomy().get("Genre");
+
+                        if (list == null) continue;
+
+                        for (MangaModel.TaxonomyItem genre : list) {
+                            if (genre != null &&
+                                    genre.getSlug() != null &&
+                                    genre.getName() != null) {
+
+                                genres.put(
+                                        genre.getSlug(),
+                                        genre.getName()
+                                );
                             }
-                            String ratingVal = jsonString.substring(colonIndex + 1, commaIndex).trim();
-                            double bayesian = Double.parseDouble(ratingVal);
-                            liveData.setValue(String.format(java.util.Locale.US, "%.2f", bayesian));
-                            return;
                         }
-                        liveData.setValue("N/A");
-                    } catch (Exception e) {
-                        liveData.setValue("N/A");
                     }
-                } else {
-                    liveData.setValue("N/A");
                 }
+
+                List<TagModel> data = new ArrayList<>();
+
+                for (Map.Entry<String, String> e : genres.entrySet())
+                    data.add(new TagModel(e.getKey(), e.getValue()));
+
+                data.sort(Comparator.comparing(
+                        TagModel::getName,
+                        String.CASE_INSENSITIVE_ORDER
+                ));
+
+                result.setValue(data);
             }
 
             @Override
-            public void onFailure(@NonNull Call<ResponseBody> call, @NonNull Throwable t) {
-                liveData.setValue("N/A");
+            public void onFailure(Call<MangaResponse> call, Throwable t) {
+                result.setValue(new ArrayList<>());
             }
         });
 
-        return liveData;
+        return result;
+    }
+
+    // popular
+    public LiveData<List<MangaModel>> getPopularMangaList(int limit, int offset) {
+        MutableLiveData<List<MangaModel>> result = new MutableLiveData<>();
+
+        api.getPopularManga("all_time", limit)
+                .enqueue(new Callback<MangaResponse>() {
+                    @Override
+                    public void onResponse(
+                            Call<MangaResponse> call,
+                            Response<MangaResponse> response) {
+
+                        result.setValue(
+                                response.isSuccessful() && response.body() != null &&
+                                        response.body().getData() != null
+                                        ? response.body().getData()
+                                        : new ArrayList<>()
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(Call<MangaResponse> call, Throwable t) {
+                        result.setValue(new ArrayList<>());
+                    }
+                });
+
+        return result;
+    }
+
+    // detail manga
+    public LiveData<MangaModel> getMangaDetail(String id) {
+        MutableLiveData<MangaModel> result = new MutableLiveData<>();
+
+        api.getMangaDetail(id)
+                .enqueue(new Callback<MangaDetailResponse>() {
+                    @Override
+                    public void onResponse(
+                            Call<MangaDetailResponse> call,
+                            Response<MangaDetailResponse> response) {
+
+                        result.setValue(
+                                response.isSuccessful() && response.body() != null
+                                        ? response.body().getData()
+                                        : null
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(
+                            Call<MangaDetailResponse> call, Throwable t) {
+                        result.setValue(null);
+                    }
+                });
+
+        return result;
     }
 }

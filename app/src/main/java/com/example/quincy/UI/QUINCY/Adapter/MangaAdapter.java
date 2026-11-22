@@ -1,12 +1,8 @@
 package com.example.quincy.UI.QUINCY.Adapter;
 
-import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
+import android.view.*;
+import android.widget.*;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -15,73 +11,82 @@ import com.bumptech.glide.Glide;
 import com.example.quincy.R;
 import com.example.quincy.data.model.MangaModel;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.MangaViewHolder> {
 
-    private final List<MangaModel> mangaList;
+    private final List<MangaModel> mangaList = new ArrayList<>();
     private final Map<String, String> chapterOverrides = new HashMap<>();
     private final Map<String, String> ratingOverrides = new HashMap<>();
 
-    public MangaAdapter(List<MangaModel> mangaList) {
-        this.mangaList = new ArrayList<>();
+    private final OnMangaClickListener listener;
+    private final String type;
 
-        if (mangaList != null) {
-            this.mangaList.addAll(mangaList);
-        }
+    public interface OnMangaClickListener {
+        void onMangaClick(MangaModel manga);
     }
 
-    // Infinite Scroll buat bagian See More Activity
-    public void addMangaList(List<MangaModel> newMangaList) {
-
-        if (newMangaList == null || newMangaList.isEmpty()) {
-            return;
-        }
-
-        int startPosition = mangaList.size();
-
-        mangaList.addAll(newMangaList);
-
-        notifyItemRangeInserted(
-                startPosition,
-                newMangaList.size()
-        );
+    public MangaAdapter(List<MangaModel> list) {
+        this(list, null, "home");
     }
 
-    // update no chapter
-    public void setChapterForManga(String mangaId, String chapter) {
+    public MangaAdapter(List<MangaModel> list, OnMangaClickListener listener) {
+        this(list, listener, "home");
+    }
 
-        if (mangaId == null || chapter == null
-                || chapter.trim().isEmpty()) {
-            return;
-        }
+    public MangaAdapter(List<MangaModel> list, OnMangaClickListener listener, String type) {
+        this.listener = listener;
+        this.type = type;
+        if (list != null) addMangaList(list);
+    }
 
-        chapterOverrides.put(mangaId, chapter);
+    // set data
+    public void setMangaList(List<MangaModel> list) {
+        mangaList.clear();
+        chapterOverrides.clear();
+        ratingOverrides.clear();
 
+        if (list != null)
+            for (MangaModel manga : list) addIfNew(manga);
+
+        notifyDataSetChanged();
+    }
+
+    // tambah manga + cegah duplikat
+    public void addMangaList(List<MangaModel> list) {
+        if (list == null || list.isEmpty()) return;
+
+        for (MangaModel manga : list) addIfNew(manga);
+        notifyDataSetChanged();
+    }
+
+    private void addIfNew(MangaModel manga) {
+        if (manga == null || !valid(manga.getMangaId())) return;
+
+        for (MangaModel old : mangaList)
+            if (old != null && manga.getMangaId().equals(old.getMangaId()))
+                return;
+
+        mangaList.add(manga);
+    }
+
+    public void setChapterForManga(String id, String chapter) {
+        if (!valid(id) || !valid(chapter)) return;
+        chapterOverrides.put(id, chapter);
+        updateItem(id);
+    }
+
+    public void setRatingForManga(String id, String rating) {
+        if (!valid(id) || !valid(rating)) return;
+        ratingOverrides.put(id, rating);
+        updateItem(id);
+    }
+
+    private void updateItem(String id) {
         for (int i = 0; i < mangaList.size(); i++) {
-
             MangaModel manga = mangaList.get(i);
 
-            if (mangaId.equals(manga.getId())) {
-                notifyItemChanged(i);
-                break;
-            }
-        }
-    }
-      // set rating API
-    public void setRatingForManga(String mangaId, String rating) {
-        if (mangaId == null || rating == null || rating.trim().isEmpty()) {
-            return;
-        }
-
-        ratingOverrides.put(mangaId, rating);
-
-        for (int i = 0; i < mangaList.size(); i++) {
-            MangaModel manga = mangaList.get(i);
-            if (mangaId.equals(manga.getId())) {
+            if (manga != null && id.equals(manga.getMangaId())) {
                 notifyItemChanged(i);
                 break;
             }
@@ -90,122 +95,118 @@ public class MangaAdapter extends RecyclerView.Adapter<MangaAdapter.MangaViewHol
 
     @NonNull
     @Override
-    public MangaViewHolder onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
+    public MangaViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        int layout = "search".equals(type)
+                ? R.layout.item_manga_horizontal
+                : R.layout.item_manga;
 
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_manga, parent, false);
-
-        return new MangaViewHolder(view);
+        return new MangaViewHolder(
+                LayoutInflater.from(parent.getContext()).inflate(layout, parent, false)
+        );
     }
 
-    @SuppressLint("SetTextI18n")
     @Override
-    public void onBindViewHolder(
-            @NonNull MangaViewHolder holder, int position) {
-
+    public void onBindViewHolder(@NonNull MangaViewHolder holder, int position) {
         MangaModel manga = mangaList.get(position);
+        if (manga == null) return;
 
-        // 1. Set judul manga e
-        String title = "No Title";
+        String id = manga.getMangaId();
 
-        if (manga.getAttributes() != null) {
+        // title
+        holder.tvTitle.setText(
+                valid(manga.getTitle()) ? manga.getTitle() : "Unknown Title"
+        );
 
-            String mangaTitle =
-                    manga.getAttributes().getEnglishTitle();
+        // rating
+        String rating = ratingOverrides.get(id);
+        Double score = manga.getWeightedScore();
 
-            if (mangaTitle != null
-                    && !mangaTitle.trim().isEmpty()) {
-                title = mangaTitle;
-            }
+        if (!valid(rating)) {
+            if (score == null || score == 0) score = manga.getUserRate();
+
+            rating = score != null && score > 0
+                    ? String.format(Locale.US, "%.1f", score)
+                    : "N/A";
         }
 
-        holder.tvTitle.setText(title);
+        holder.tvRating.setText(rating);
 
-        // 2. Set Rating e
-        String rating = ratingOverrides.get(manga.getId());
-        if (rating != null && !rating.trim().isEmpty()) {
-            holder.tvRating.setText(rating);
-        } else {
-            holder.tvRating.setText("N/A");
-        }
+        // chapter
+        String chapter = chapterOverrides.get(id);
+        if (!valid(chapter)) chapter = manga.getLatestChapterNumber();
 
-        // 3. Set nomor chapter e
-        String chapter = chapterOverrides.get(manga.getId());
+        holder.tvChapter.setText(
+                valid(chapter) ? "Ch. " + chapter : "Ch. -"
+        );
 
-        if (chapter == null && manga.getAttributes() != null) {
-            chapter = manga.getAttributes().getLastChapter();
-        }
+        // status
+        setStatus(holder.tvStatus, manga.getStatus());
 
-        if (chapter != null && !chapter.trim().isEmpty()) {
-            holder.tvChapter.setText("Ch. " + chapter);
-        } else {
-            holder.tvChapter.setText("Ch. -");
-        }
-
-        // 4.Status (Ongoing / Completed / Hiatus)
-        String status = manga.getAttributes() != null ? manga.getAttributes().getStatus() : "ongoing";
-        if (status == null) status = "ongoing";
-
-        switch (status.toLowerCase()) {
-            case "completed":
-                holder.tvStatus.setText("Completed");
-                holder.tvStatus.setBackgroundColor(Color.parseColor("#43A047")); //iki hijau
-                holder.tvStatus.setVisibility(View.VISIBLE);
-                break;
-            case "hiatus":
-                holder.tvStatus.setText("Hiatus");
-                holder.tvStatus.setBackgroundColor(Color.parseColor("#E53935")); // iki merah
-                holder.tvStatus.setVisibility(View.VISIBLE);
-                break;
-            case "ongoing":
-            default:
-                holder.tvStatus.setText("Ongoing");
-                holder.tvStatus.setBackgroundColor(Color.parseColor("#fa4d14")); //oren  werno iki
-                holder.tvStatus.setVisibility(View.VISIBLE);
-                break;
-        }
-
-        // 5. Set gambar cover e
-        String coverUrl = manga.getCoverUrl();
-
-        if (coverUrl != null && !coverUrl.trim().isEmpty()) {
-
-            Glide.with(holder.itemView.getContext())
-                    .load(coverUrl)
-                    .placeholder(R.drawable.cover_card_manga)
-                    .error(R.drawable.cover_card_manga)
-                    .into(holder.imgCover);
-
-        } else {
-
-            Glide.with(holder.itemView.getContext())
-                    .clear(holder.imgCover);
-
-            holder.imgCover.setImageResource(
-                    R.drawable.cover_card_manga
+        // description
+        if (holder.tvDescription != null) {
+            String description = manga.getDescription();
+            holder.tvDescription.setText(
+                    valid(description) ? description : "No description"
             );
         }
+
+        // cover
+        String cover = valid(manga.getCoverPortraitUrl())
+                ? manga.getCoverPortraitUrl()
+                : manga.getCoverImageUrl();
+
+        if (valid(cover))
+            Glide.with(holder.imgCover.getContext())
+                    .load(cover)
+                    .centerCrop()
+                    .into(holder.imgCover);
+        else
+            holder.imgCover.setImageDrawable(null);
+
+        // click
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onMangaClick(manga);
+        });
+    }
+
+    // set status
+    private void setStatus(TextView view, String status) {
+        if ("1".equals(status) || "Ongoing".equalsIgnoreCase(status)) {
+            view.setText("Ongoing");
+            view.setBackgroundColor(Color.parseColor("#FA4D14"));
+            view.setVisibility(View.VISIBLE);
+        } else if ("2".equals(status) || "Completed".equalsIgnoreCase(status)) {
+            view.setText("Completed");
+            view.setBackgroundColor(Color.parseColor("#43A047"));
+            view.setVisibility(View.VISIBLE);
+        } else {
+            view.setVisibility(View.GONE);
+        }
+    }
+
+    private boolean valid(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     @Override
     public int getItemCount() {
-        return mangaList != null ? mangaList.size() : 0;
+        return mangaList.size();
     }
 
     public static class MangaViewHolder extends RecyclerView.ViewHolder {
 
-        TextView tvTitle, tvRating, tvChapter, tvStatus;
         ImageView imgCover;
+        TextView tvStatus, tvTitle, tvRating, tvChapter, tvDescription;
 
-        public MangaViewHolder(@NonNull View itemView) {
-            super(itemView);
+        public MangaViewHolder(@NonNull View view) {
+            super(view);
 
-            tvTitle = itemView.findViewById(R.id.tvTitle);
-            tvRating = itemView.findViewById(R.id.tvRating);
-            tvChapter = itemView.findViewById(R.id.tvChapter);
-            tvStatus = itemView.findViewById(R.id.tvStatus);
-            imgCover = itemView.findViewById(R.id.imgCover);
+            imgCover = view.findViewById(R.id.imgCover);
+            tvStatus = view.findViewById(R.id.tvStatus);
+            tvTitle = view.findViewById(R.id.tvTitle);
+            tvRating = view.findViewById(R.id.tvRating);
+            tvChapter = view.findViewById(R.id.tvChapter);
+            tvDescription = view.findViewById(R.id.tvDescription);
         }
     }
 }

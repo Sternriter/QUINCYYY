@@ -6,21 +6,22 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
-    <!-- 1. Bottom Navigation Bar ditaruh di atas secara urutan kode -->
+    <!--  Bottom Navigation Bar -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="#0A0713"
+        android:background="#101010"
         app:itemActiveIndicatorStyle="@null"
-        app:itemIconTint="@android:color/white"
-        app:itemTextColor="@android:color/white"
+        app:itemIconTint="@color/nav_item_color"
+        app:itemTextColor="@color/nav_item_color"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/button_menu"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- 2. Fragment Container ditaruh di bawahnya dan mengacu ke bottomNavigation -->
+    <!-- Fragment Container -->
     <FrameLayout
         android:id="@+id/fragment_container"
         android:layout_width="0dp"

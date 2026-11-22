@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Warna pas item-nya LAGI DIPILIH (Klik) -->
+    <item android:color="#E50914" android:state_checked="true" />
+
+    <!-- Warna pas item-nya BIASA (Tidak dipilih) -->
+    <item android:color="#888888" android:state_checked="false" />
+</selector>

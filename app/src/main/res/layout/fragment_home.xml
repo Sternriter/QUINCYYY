@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#05030A">
 
-    <!-- Header nya -->
+    <!-- HEADER -->
     <RelativeLayout
         android:id="@+id/headerBar"
         android:layout_width="match_parent"
@@ -26,14 +28,14 @@
 
     </RelativeLayout>
 
-    <!-- SwipeRefreshLayout membungkus NestedScrollView agar bisa ditarik untuk refresh -->
+    <!-- SWIPE REFRESH -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/headerBar">
 
-        <!-- content scroll -->
+        <!-- CONTENT SCROLL -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent">
@@ -45,8 +47,9 @@
                 android:paddingHorizontal="16dp"
                 android:paddingBottom="16dp">
 
-                <!-- banner manga atas 16:9 -->
+                <!-- FEATURED MANGA -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/featuredCard"
                     android:layout_width="match_parent"
                     android:layout_height="170dp"
                     android:layout_marginTop="8dp"
@@ -59,14 +62,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent">
 
+                        <!-- FEATURED COVER -->
                         <ImageView
                             android:id="@+id/imgBannerCover"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/banner_home_cover" />
+                            android:contentDescription="@null" />
 
+                        <!-- FEATURED STATUS -->
                         <TextView
+                            android:id="@+id/tvFeaturedStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
@@ -74,11 +80,14 @@
                             android:background="#2E7D32"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
-                            android:text="Complete"
+                            android:text=""
+                            tools:text=""
                             android:textColor="#FFFFFF"
                             android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            android:visibility="gone" />
 
+                        <!-- FEATURED INFO -->
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -86,23 +95,31 @@
                             android:layout_margin="16dp"
                             android:orientation="vertical">
 
+                            <!-- TITLE -->
                             <TextView
+                                android:id="@+id/tvFeaturedTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="BLEACH"
+                                android:text=""
+                                tools:text=""
                                 android:textColor="#FFFFFF"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
 
+                            <!-- GENRE -->
                             <TextView
+                                android:id="@+id/tvFeaturedGenre"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Action · Supernatural · School"
+                                android:text=""
+                                tools:text=""
                                 android:textColor="#BBBBBB"
                                 android:textSize="11sp" />
 
+                            <!-- READ NOW -->
                             <Button
+                                android:id="@+id/btnFeaturedRead"
                                 android:layout_width="wrap_content"
                                 android:layout_height="50dp"
                                 android:layout_marginTop="10dp"
@@ -113,11 +130,14 @@
                                 android:textColor="#FFFFFF"
                                 android:textSize="12sp"
                                 app:cornerRadius="18dp" />
+
                         </LinearLayout>
+
                     </RelativeLayout>
+
                 </androidx.cardview.widget.CardView>
 
-                <!-- teks latest manga -->
+                <!-- LATEST MANGA -->
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -131,7 +151,6 @@
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
-                    <!-- ID untuk Latest See More -->
                     <TextView
                         android:id="@+id/tvSeeMoreLatest"
                         android:layout_width="wrap_content"
@@ -140,18 +159,21 @@
                         android:text="See more ›"
                         android:textColor="#B71C1C"
                         android:textSize="13sp" />
+
                 </RelativeLayout>
 
+                <!-- LATEST RECYCLER -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvLatestManga"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="24dp"
+                    android:nestedScrollingEnabled="false"
                     android:orientation="horizontal"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                     tools:listitem="@layout/item_manga" />
 
-                <!-- teks most popular -->
+                <!-- MOST POPULAR -->
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -165,7 +187,6 @@
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
-                    <!-- ID untuk Popular See More -->
                     <TextView
                         android:id="@+id/tvSeeMorePopular"
                         android:layout_width="wrap_content"
@@ -174,17 +195,21 @@
                         android:text="See more ›"
                         android:textColor="#B71C1C"
                         android:textSize="13sp" />
+
                 </RelativeLayout>
 
+                <!-- POPULAR RECYCLER -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvMostPopular"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
                     android:orientation="horizontal"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                     tools:listitem="@layout/item_manga" />
 
             </LinearLayout>
+
         </androidx.core.widget.NestedScrollView>
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

@@ -8,7 +8,7 @@
     android:padding="4dp"
     android:orientation="vertical">
 
-    <!-- CARD COVER MANGA (POLOSAN) -->
+    <!-- CARD COVER MANGA -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="160dp"
@@ -25,8 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="Manga Cover"
-                android:scaleType="centerCrop"
-                android:src="@drawable/cover_card_manga" />
+                android:scaleType="centerCrop" />
 
             <TextView
                 android:id="@+id/tvStatus"
@@ -38,7 +37,9 @@
                 android:textColor="#FFFFFF"
                 android:textSize="9sp"
                 android:textStyle="bold" />
+
         </RelativeLayout>
+
     </androidx.cardview.widget.CardView>
 
     <!-- JUDUL MANGA -->
@@ -75,6 +76,7 @@
             android:text="N/A"
             android:textColor="#CCCCCC"
             android:textSize="11sp" />
+
     </LinearLayout>
 
     <!-- CHAPTER -->

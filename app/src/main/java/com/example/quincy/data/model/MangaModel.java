@@ -7,150 +7,177 @@ import java.util.Map;
 
 public class MangaModel {
 
-    @SerializedName("id")
-    private String id;
+    @SerializedName(value = "manga_id", alternate = {"id"})
+    private String mangaId;
 
-    @SerializedName("attributes")
-    private Attributes attributes;
+    @SerializedName(value = "title", alternate = {"name", "manga_title"})
+    private String title;
 
-    @SerializedName("relationships")
-    private List<Relationship> relationships;
+    @SerializedName(value = "description", alternate = {"synopsis"})
+    private String description;
 
-    public String getId() {
-        return id;
+    @SerializedName(value = "cover_image_url", alternate = {"cover_image", "cover_url", "cover"})
+    private String coverImageUrl;
+
+    @SerializedName(value = "cover_portrait_url", alternate = {"cover_portrait", "poster_url", "portrait_url"})
+    private String coverPortraitUrl;
+
+    @SerializedName("status")
+    private Object status;
+
+    @SerializedName("release_year")
+    private Object releaseYear;
+
+    @SerializedName("latest_chapter_number")
+    private Object latestChapterNumber;
+
+    @SerializedName("bookmark_count")
+    private Integer bookmarkCount;
+
+    @SerializedName("user_rate")
+    private Double userRate;
+
+    @SerializedName("weighted_score")
+    private Double weightedScore;
+
+    @SerializedName("rating_count")
+    private Long ratingCount;
+
+    @SerializedName("taxonomy")
+    private Map<String, List<TaxonomyItem>> taxonomy;
+
+    public MangaModel() {
     }
 
-    public Attributes getAttributes() {
-        return attributes;
+    public String getMangaId() {
+        return mangaId;
     }
 
-    public List<Relationship> getRelationships() {
-        return relationships;
+    public String getTitle() {
+        return title;
     }
 
-    // Mngambil nama file cover
-    public String getCoverFileName() {
-        if (relationships == null) {
+    public String getDescription() {
+        return description;
+    }
+
+    public String getCoverImageUrl() {
+        return coverImageUrl;
+    }
+
+    public String getCoverPortraitUrl() {
+        return coverPortraitUrl;
+    }
+
+    public String getStatus() {
+        if (status == null) {
             return null;
         }
+        if (status instanceof String) {
+            return (String) status;
+        }
+        if (status instanceof Number) {
+            return String.valueOf(((Number) status).longValue());
+        }
+        return String.valueOf(status);
+    }
 
-        for (Relationship rel : relationships) {
-            if ("cover_art".equals(rel.getType())
-                    && rel.getAttributes() != null) {
-
-                return rel.getAttributes().getFileName();
+    public Integer getReleaseYear() {
+        if (releaseYear == null) {
+            return null;
+        }
+        if (releaseYear instanceof Number) {
+            return ((Number) releaseYear).intValue();
+        }
+        if (releaseYear instanceof String) {
+            try {
+                return Integer.parseInt(((String) releaseYear).trim());
+            } catch (Exception ignored) {
             }
         }
-
         return null;
     }
 
-    //  URL cover MangaDex
-    public String getCoverUrl() {
-        String fileName = getCoverFileName();
-
-        if (fileName != null && id != null) {
-            return "https://uploads.mangadex.org/covers/"
-                    + id + "/" + fileName + ".256.jpg";
+    public String getLatestChapterNumber() {
+        if (latestChapterNumber == null) {
+            return null;
         }
-
-        return null;
-    }
-
-
-    public static class Attributes {
-
-        @SerializedName("title")
-        private Map<String, String> title;
-
-        @SerializedName("description")
-        private Map<String, String> description;
-
-        @SerializedName("lastChapter")
-        private String lastChapter;
-
-        @SerializedName("status")
-        private String status;
-
-        private String rating = "N/A";
-
-        public Map<String, String> getTitle() {
-            return title;
+        if (latestChapterNumber instanceof String) {
+            return (String) latestChapterNumber;
         }
-
-        public Map<String, String> getDescription() {
-            return description;
-        }
-
-        public String getEnglishTitle() {
-            if (title != null) {
-                if (title.containsKey("en")
-                        && title.get("en") != null
-                        && !title.get("en").trim().isEmpty()) {
-
-                    return title.get("en");
-                }
-
-                for (String value : title.values()) {
-                    if (value != null && !value.trim().isEmpty()) {
-                        return value;
-                    }
-                }
+        if (latestChapterNumber instanceof Number) {
+            double d = ((Number) latestChapterNumber).doubleValue();
+            if (d == Math.floor(d)) {
+                return String.valueOf((long) d);
             }
-
-            return "No Title";
+            return String.valueOf(d);
         }
-
-        public String getLastChapter() {
-            return lastChapter;
-        }
-
-        public String getStatus() {
-            return status != null ? status : "ongoing";
-        }
-
-        public String getRating() {
-            return rating;
-        }
-
-        public void setRating(String rating) {
-            this.rating = rating;
-        }
+        return String.valueOf(latestChapterNumber);
     }
 
-    // Relasi manga, termasuk cover art e
-    public static class Relationship {
-
-        @SerializedName("id")
-        private String id;
-
-        @SerializedName("type")
-        private String type;
-
-        @SerializedName("attributes")
-        private CoverAttributes attributes;
-
-        public String getId() {
-            return id;
-        }
-
-        public String getType() {
-            return type;
-        }
-
-        public CoverAttributes getAttributes() {
-            return attributes;
-        }
+    public Integer getBookmarkCount() {
+        return bookmarkCount;
     }
 
-    // atribut file cover
-    public static class CoverAttributes {
+    public Double getUserRate() {
+        return userRate;
+    }
 
-        @SerializedName("fileName")
-        private String fileName;
+    public Double getWeightedScore() {
+        return weightedScore;
+    }
 
-        public String getFileName() {
-            return fileName;
+    public Double getDisplayRating() {
+        if (weightedScore != null && weightedScore > 0) {
+            return weightedScore;
+        }
+        if (userRate != null && userRate > 0) {
+            return userRate;
+        }
+        if (weightedScore != null) {
+            return weightedScore;
+        }
+        return userRate;
+    }
+
+    public Long getRatingCount() {
+        return ratingCount;
+    }
+
+    public Map<String, List<TaxonomyItem>> getTaxonomy() {
+        return taxonomy;
+    }
+
+    public static class TaxonomyItem {
+
+        @SerializedName(value = "taxonomy_id", alternate = {"id"})
+        private String taxonomyId;
+
+        @SerializedName("slug")
+        private String slug;
+
+        @SerializedName(value = "name", alternate = {"title", "taxonomy_name"})
+        private String name;
+
+        public TaxonomyItem() {
+        }
+
+        public TaxonomyItem(String taxonomyId, String slug, String name) {
+            this.taxonomyId = taxonomyId;
+            this.slug = slug;
+            this.name = name;
+        }
+
+        public String getTaxonomyId() {
+            return taxonomyId;
+        }
+
+        public String getSlug() {
+            return slug;
+        }
+
+        public String getName() {
+            return name;
         }
     }
 }

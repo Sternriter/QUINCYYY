@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools" >
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -12,17 +12,19 @@
         android:label="QUINCY"
         android:roundIcon="@drawable/stern"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Quincy" >
+        android:theme="@style/Theme.Quincy">
 
-        <!-- Splash Activity sebagai Launcher utama -->
+        <!-- Splash Activity -->
         <activity
             android:name="com.example.quincy.UI.QUINCY.Main.splash"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize" >
+            android:windowSoftInputMode="adjustResize">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
 
         <!-- MainActivity -->
@@ -35,6 +37,22 @@
         <activity
             android:name="com.example.quincy.UI.QUINCY.Main.SeeMoreActivity"
             android:exported="false" />
+
+        <!-- Manga Detail Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.Main.MangaDetailActivity"
+            android:exported="false" />
+
+        <!-- Chapter List Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.Main.ChapterListActivity"
+            android:exported="false" />
+
+        <!-- Reader Activity -->
+        <activity
+            android:name="com.example.quincy.Reader.ReaderActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
     </application>
 

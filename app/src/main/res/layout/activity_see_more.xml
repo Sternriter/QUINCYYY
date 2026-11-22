@@ -6,13 +6,11 @@
     android:background="#000000"
     android:orientation="vertical">
 
-    <!-- Toolbar / Header Atas Sesuai Desain Figma -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:paddingHorizontal="16dp">
 
-        <!-- Ikon Panah Kembali di Kiri -->
         <ImageView
             android:id="@+id/btnBack"
             android:layout_width="24dp"
@@ -24,7 +22,6 @@
             android:src="@drawable/ic_back"
             app:tint="#FFFFFF" />
 
-        <!-- Judul Kategori di Kanan (Latest Manga / Most Popular) -->
         <TextView
             android:id="@+id/tvToolbarTitle"
             android:layout_width="wrap_content"
