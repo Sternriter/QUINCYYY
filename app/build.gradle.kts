@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -35,7 +36,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.mediarouter)
 
-    // LIBARY GAE API  Gson
+    // Retrofit API
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
 
@@ -46,6 +47,10 @@ dependencies {
     implementation("com.github.bumptech.glide:glide:4.16.0")
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
 
+    // Supabase connection - OkHttp
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

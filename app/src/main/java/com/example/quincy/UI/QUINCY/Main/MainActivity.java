@@ -1,10 +1,16 @@
+
 package com.example.quincy.UI.QUINCY.Main;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.MenuItem;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
@@ -14,6 +20,7 @@ import com.example.quincy.UI.QUINCY.History.FragmentHistory;
 import com.example.quincy.UI.QUINCY.Home.FragmentHome;
 import com.example.quincy.UI.QUINCY.Search.FragmentSearch;
 import com.example.quincy.UI.QUINCY.Setting.FragmentSetting;
+
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 
@@ -23,7 +30,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // System Bar → hitam
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -33,14 +39,12 @@ public class MainActivity extends AppCompatActivity {
         BottomNavigationView bottomNavigationView =
                 findViewById(R.id.bottomNavigation);
 
-        // 1. HomeFragment saat pertama kali membuka Quincy
         if (savedInstanceState == null) {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragment_container, new FragmentHome())
                     .commit();
         }
 
-        // 2. Listener untuk navigation bar
         bottomNavigationView.setOnItemSelectedListener(
                 new NavigationBarView.OnItemSelectedListener() {
 
@@ -67,7 +71,6 @@ public class MainActivity extends AppCompatActivity {
                             selectedFragment = new FragmentSetting();
                         }
 
-                        // Isi fragment container
                         if (selectedFragment != null) {
                             getSupportFragmentManager()
                                     .beginTransaction()

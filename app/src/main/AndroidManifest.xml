@@ -10,6 +10,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/stern"
         android:label="QUINCY"
+
         android:roundIcon="@drawable/stern"
         android:supportsRtl="true"
         android:theme="@style/Theme.Quincy">
@@ -27,7 +28,35 @@
 
         </activity>
 
-        <!-- MainActivity -->
+
+        <!-- Login Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.auth.LoginActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="quincy"
+                    android:host="auth"
+                    android:path="/callback" />
+            </intent-filter>
+
+        </activity>
+
+
+        <!-- Register Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.auth.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Main Activity -->
         <activity
             android:name="com.example.quincy.UI.QUINCY.Main.MainActivity"
             android:exported="false"
