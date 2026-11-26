@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <!-- Basic -->
+    <color name="black">#2C2C2C</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Main Background -->
+    <color name="bg">#1A1A1A</color>
+    <color name="bg_dark">#1C1C1C</color>
+
+    <!-- Text -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#8A8A8A</color>
+    <color name="text_white">#FFFFFF</color>
+    <color name="text_subtitle">#9E9BC7</color>
+    <color name="text_hint_purple">#8E8AA8</color>
+
+    <!-- Surface -->
+    <color name="surface">#262626</color>
+    <color name="stroke">#2E2E2E</color>
+
+    <!-- Quincy -->
+    <color name="quincy_bg">#1A1A1A</color>
+    <color name="quincy_card">#242424</color>
+    <color name="quincy_card_border">#C62828</color>
+    <color name="card_dark">#252525</color>
+
+    <!-- Input -->
+    <color name="quincy_input">#1C1C1C</color>
+    <color name="quincy_input_border">#2E2E2E</color>
+
+    <!-- Button -->
+    <color name="quincy_dark_btn">#202020</color>
+
+    <!-- Accent -->
+    <color name="quincy_red">#C62828</color>
+
+    <!-- Quincy Text -->
+    <color name="quincy_text">#FFFFFF</color>
+    <color name="quincy_text_muted">#8A8A8A</color>
+    <color name="quincy_hint">#666666</color>
+
+    <!-- Vector -->
+    <color name="heart_red">#FF3B3B</color>
+</resources>

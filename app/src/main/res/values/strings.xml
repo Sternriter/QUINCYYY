@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">quincy</string>
+    <string name="quincy" />
+    <string name="search_results_title">Search Result</string>
+    <string name="cari_judul">Ketik judul manga yang ingin anda cari</string>
+    <string name="total_pencarian">Total manga yang anda cari</string>
+    <string name="genre_logo_content_description">Genre</string>
+</resources>
