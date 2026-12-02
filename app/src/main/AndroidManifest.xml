@@ -54,6 +54,52 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Register Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.LoginRegister.RegisterActivity"
+            android:exported="false" />
+
+        <!-- Login Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.LoginRegister.LoginActivity"
+            android:exported="false" />
+
+        <!-- Reset Password Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.LoginRegister.ResetPasswordActivity"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="quincy"
+                    android:host="auth"
+                    android:path="/callback" />
+            </intent-filter>
+        </activity>
+
+        <!-- Email Confirmation Activity -->
+        <activity
+            android:name="com.example.quincy.UI.QUINCY.LoginRegister.EmailConfirmationActivity"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="quincy"
+                    android:host="auth"
+                    android:path="/confirm" />
+            </intent-filter>
+        </activity>
+
     </application>
 
 </manifest>
