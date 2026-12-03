@@ -1,3 +1,4 @@
+
 package com.example.quincy.Reader;
 
 import android.content.Intent;
@@ -17,6 +18,9 @@ import com.example.quincy.UI.QUINCY.Main.ChapterListActivity;
 import com.example.quincy.data.API.*;
 import com.example.quincy.data.model.*;
 import com.example.quincy.viewmodel.ChapterViewModel;
+import com.example.quincy.data.repository.GuestHistoryRepository;
+import com.example.quincy.data.supabase.HistoryRepository;
+import com.example.quincy.data.supabase.SupabaseSession;
 
 import java.util.*;
 
@@ -31,7 +35,11 @@ public class ReaderActivity extends AppCompatActivity {
     private ApiService api;
     private ChapterViewModel chapterVM;
     private PopupWindow chapterPopup;
+
     private String currentMangaId, currentChapterId;
+
+    private int lastSavedPage = -1;
+    private boolean restoringProgress = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,13 +68,25 @@ public class ReaderActivity extends AppCompatActivity {
         btnChapterList.setOnClickListener(v -> showChapterPopup());
 
         reader.addOnScrollListener(new RecyclerView.OnScrollListener() {
+
             @Override
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
                 updatePage();
             }
+
+            @Override
+            public void onScrollStateChanged(
+                    @NonNull RecyclerView rv,
+                    int newState
+            ) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    saveCurrentProgress();
+                }
+            }
         });
 
         String id = getIntent().getStringExtra("CHAPTER_ID");
+
         if (id == null || id.isEmpty()) {
             error();
             finish();
@@ -76,65 +96,266 @@ public class ReaderActivity extends AppCompatActivity {
         loadChapter(id);
     }
 
-    // ambil chapter
+    // Mengambil chapter
     private void loadChapter(String id) {
-        api.getChapterDetail(id).enqueue(new Callback<ApiResponse<ChapterDetailData>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<ChapterDetailData>> call,
-                                   Response<ApiResponse<ChapterDetailData>> res) {
-                if (!res.isSuccessful() || res.body() == null ||
-                        !res.body().isSuccess() || res.body().getData() == null) {
-                    error();
-                    return;
-                }
-                showChapter(res.body().getData());
-            }
 
-            @Override
-            public void onFailure(Call<ApiResponse<ChapterDetailData>> call, Throwable t) {
-                error();
-            }
-        });
+        api.getChapterDetail(id).enqueue(
+                new Callback<ApiResponse<ChapterDetailData>>() {
+
+                    @Override
+                    public void onResponse(
+                            Call<ApiResponse<ChapterDetailData>> call,
+                            Response<ApiResponse<ChapterDetailData>> res
+                    ) {
+                        if (!res.isSuccessful()
+                                || res.body() == null
+                                || !res.body().isSuccess()
+                                || res.body().getData() == null) {
+
+                            error();
+                            return;
+                        }
+
+                        showChapter(res.body().getData());
+                    }
+
+                    @Override
+                    public void onFailure(
+                            Call<ApiResponse<ChapterDetailData>> call,
+                            Throwable t
+                    ) {
+                        error();
+                    }
+                }
+        );
     }
 
-    // tampilkan chapter
     private void showChapter(ChapterDetailData chapter) {
+
         List<String> pages = chapter.getChapter().getData();
 
         currentMangaId = chapter.getMangaId();
         currentChapterId = chapter.getChapterId();
 
-        reader.setAdapter(new ReaderAdapter(pages, chapter, this::toggleBars));
+        lastSavedPage = -1;
+
+        reader.setAdapter(
+                new ReaderAdapter(pages, chapter, this::toggleBars)
+        );
+
         reader.scrollToPosition(0);
 
         txtChapter.setText("Ch. " + chapter.getChapterNumber());
         txtPage.setText("Halaman\n1/" + pages.size());
 
+        // Simpan history chapter
+        saveCurrentHistory(
+                String.valueOf(chapter.getChapterNumber())
+        );
+
+        // Pulihkan halaman terakhir
+        restoreReadingProgress();
+
         setButton(btnPrevious, chapter.getPrevChapterId());
         setButton(btnNext, chapter.getNextChapterId());
     }
 
-    // tombol prev next
+    // Menyimpan history chapter
+    private void saveCurrentHistory(String chapterNumber) {
+
+        // LOGIN MODE
+        if (SupabaseSession.isLoggedIn(this)) {
+
+            HistoryRepository.saveHistory(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    chapterNumber,
+                    null
+            );
+
+            return;
+        }
+
+        // GUEST MODE
+        if (SupabaseSession.isGuestMode(this)) {
+
+            GuestHistoryRepository.saveHistory(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    chapterNumber,
+                    null
+            );
+        }
+    }
+
+    // Memulihkan halaman terakhir
+    private void restoreReadingProgress() {
+
+        final String mangaId = currentMangaId;
+        final String chapterId = currentChapterId;
+
+        HistoryRepository.PageCallback callback =
+                new HistoryRepository.PageCallback() {
+
+                    @Override
+                    public void onSuccess(int page) {
+
+                        reader.post(() -> {
+
+                            // Pastikan callback masih untuk chapter yang sama
+                            if (!mangaId.equals(currentMangaId)
+                                    || !chapterId.equals(currentChapterId)) {
+                                return;
+                            }
+
+                            int targetPage = Math.max(1, page);
+
+                            if (reader.getAdapter() != null) {
+                                targetPage = Math.min(
+                                        targetPage,
+                                        reader.getAdapter().getItemCount()
+                                );
+                            }
+
+                            restoringProgress = true;
+
+                            reader.scrollToPosition(targetPage - 1);
+
+                            lastSavedPage = targetPage;
+
+                            reader.post(() -> {
+                                restoringProgress = false;
+                                updatePage();
+                            });
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        lastSavedPage = -1;
+                    }
+                };
+
+        // LOGIN MODE
+        if (SupabaseSession.isLoggedIn(this)) {
+
+            HistoryRepository.getReadingProgress(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    callback
+            );
+
+            return;
+        }
+
+        // GUEST MODE
+        if (SupabaseSession.isGuestMode(this)) {
+
+            GuestHistoryRepository.getReadingProgress(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    callback
+            );
+        }
+    }
+
+    // Menyimpan posisi halaman terakhir
+    private void saveCurrentProgress() {
+
+        if (restoringProgress
+                || currentMangaId == null
+                || currentChapterId == null) {
+            return;
+        }
+
+        int position = manager.findFirstVisibleItemPosition();
+
+        if (position < 0) return;
+
+        int page = position + 1;
+
+        if (page == lastSavedPage) return;
+
+        lastSavedPage = page;
+
+        HistoryRepository.ProgressCallback callback =
+                new HistoryRepository.ProgressCallback() {
+
+                    @Override
+                    public void onSuccess() {
+                        // Progress berhasil disimpan
+                    }
+
+                    @Override
+                    public void onError(String message) {
+
+                        // Izinkan penyimpanan ulang jika gagal
+                        if (page == lastSavedPage) {
+                            lastSavedPage = -1;
+                        }
+                    }
+                };
+
+        // LOGIN MODE
+        if (SupabaseSession.isLoggedIn(this)) {
+
+            HistoryRepository.saveReadingProgress(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    page,
+                    callback
+            );
+
+            return;
+        }
+
+        // GUEST MODE
+        if (SupabaseSession.isGuestMode(this)) {
+
+            GuestHistoryRepository.saveReadingProgress(
+                    this,
+                    currentMangaId,
+                    currentChapterId,
+                    page,
+                    callback
+            );
+        }
+    }
+
+    // Tombol Previous dan Next
     private void setButton(TextView button, String id) {
+
         boolean active = id != null && !id.isEmpty();
 
         button.setEnabled(active);
         button.setAlpha(active ? 1f : .4f);
 
-        if (active) button.setOnClickListener(v -> loadChapter(id));
+        if (active) {
+            button.setOnClickListener(v -> loadChapter(id));
+        }
     }
 
-    // update halaman
+    // Update halaman
     private void updatePage() {
+
         if (reader.getAdapter() == null) return;
 
         int page = manager.findFirstVisibleItemPosition();
-        txtPage.setText("Halaman\n" + (page + 1) + "/" +
-                reader.getAdapter().getItemCount());
+
+        txtPage.setText(
+                "Halaman\n" + (page + 1) + "/" +
+                        reader.getAdapter().getItemCount()
+        );
     }
 
-    // popup chapter
+    // Popup chapter
     private void showChapterPopup() {
+
         View view = LayoutInflater.from(this)
                 .inflate(R.layout.popup_reader_chapter, null);
 
@@ -145,16 +366,22 @@ public class ReaderActivity extends AppCompatActivity {
 
         ReaderChapterAdapter adapter =
                 new ReaderChapterAdapter(this::openChapter);
+
         rv.setAdapter(adapter);
 
-        // ambil chapter
+        // Ambil chapter
         chapterVM.getChapterList(currentMangaId, 2000, 0)
                 .observe(this, chapters -> {
+
                     if (chapters == null) return;
 
                     int index = -1;
+
                     for (int i = 0; i < chapters.size(); i++) {
-                        if (currentChapterId.equals(chapters.get(i).getChapterId())) {
+
+                        if (currentChapterId.equals(
+                                chapters.get(i).getChapterId())) {
+
                             index = i;
                             break;
                         }
@@ -163,16 +390,25 @@ public class ReaderActivity extends AppCompatActivity {
                     if (index < 0) return;
 
                     adapter.setChapterList(new ArrayList<>(
-                            chapters.subList(index,
-                                    Math.min(index + 5, chapters.size()))
+                            chapters.subList(
+                                    index,
+                                    Math.min(index + 5, chapters.size())
+                            )
                     ));
                 });
 
-        // lihat semua
+        // Lihat semua chapter
         all.setOnClickListener(v -> {
+
             closePopup();
-            Intent intent = new Intent(this, ChapterListActivity.class);
+
+            Intent intent = new Intent(
+                    this,
+                    ChapterListActivity.class
+            );
+
             intent.putExtra("MANGA_ID", currentMangaId);
+
             startActivity(intent);
         });
 
@@ -183,9 +419,13 @@ public class ReaderActivity extends AppCompatActivity {
                 true
         );
 
-        chapterPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        chapterPopup.setBackgroundDrawable(
+                new ColorDrawable(Color.TRANSPARENT)
+        );
+
         chapterPopup.setOutsideTouchable(true);
         chapterPopup.setElevation(dp(8));
+
         chapterPopup.showAtLocation(
                 reader,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL,
@@ -194,29 +434,37 @@ public class ReaderActivity extends AppCompatActivity {
         );
     }
 
-    // klik chapter popup
+    // Klik chapter popup
     private void openChapter(ChapterResponse.ChapterModel chapter) {
+
         if (chapter == null) return;
 
         closePopup();
+
         currentChapterId = chapter.getChapterId();
+
         loadChapter(currentChapterId);
     }
 
-    // tutup popup
+    // Tutup popup
     private void closePopup() {
-        if (chapterPopup != null && chapterPopup.isShowing())
+
+        if (chapterPopup != null && chapterPopup.isShowing()) {
             chapterPopup.dismiss();
+        }
     }
 
-    // tampil/sembunyikan bar
+    // Tampil/sembunyikan bar
     private void toggleBars() {
+
         boolean show = topBar.getVisibility() != View.VISIBLE;
+
         showBar(topBar, show);
         showBar(bottomBar, show);
     }
 
     private void showBar(View view, boolean show) {
+
         view.animate().cancel();
 
         if (show) {
@@ -228,16 +476,27 @@ public class ReaderActivity extends AppCompatActivity {
                 .alpha(show ? 1 : 0)
                 .setDuration(200)
                 .withEndAction(() -> {
-                    if (!show) view.setVisibility(View.GONE);
+
+                    if (!show) {
+                        view.setVisibility(View.GONE);
+                    }
                 })
                 .start();
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+
+        return Math.round(
+                value * getResources().getDisplayMetrics().density
+        );
     }
 
     private void error() {
-        Toast.makeText(this, "Gagal memuat chapter", Toast.LENGTH_SHORT).show();
+
+        Toast.makeText(
+                this,
+                "Gagal memuat chapter",
+                Toast.LENGTH_SHORT
+        ).show();
     }
 }

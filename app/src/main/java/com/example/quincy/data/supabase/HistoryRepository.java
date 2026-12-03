@@ -254,6 +254,48 @@ public class HistoryRepository {
     }
 
     // =====================================
+    // HAPUS RIWAYAT SATU MANGA
+    // =====================================
+
+    public static void deleteHistory(
+            Context context,
+            String mangaId,
+            HistoryCallback callback
+    ) {
+
+        String userId = SupabaseSession.getUserId(context);
+        String token = SupabaseSession.getAccessToken(context);
+
+        if (userId == null || token == null) {
+            postError(callback, "Silakan login terlebih dahulu.");
+            return;
+        }
+
+        if (mangaId == null || mangaId.trim().isEmpty()) {
+            postError(callback, "Manga ID tidak valid.");
+            return;
+        }
+
+        try {
+            // Hapus seluruh chapter milik manga ini untuk user yang sedang login.
+            String endpoint = "/rest/v1/history"
+                    + "?user_id=eq." + encode(userId)
+                    + "&manga_id=eq." + encode(mangaId);
+
+            Request request = SupabaseClient
+                    .createAuthenticatedRequest(endpoint, token)
+                    .addHeader("Prefer", "return=minimal")
+                    .delete()
+                    .build();
+
+            executeHistoryRequest(request, callback);
+
+        } catch (Exception e) {
+            postError(callback, e.getMessage());
+        }
+    }
+
+    // =====================================
     // INSERT HISTORY BARU
     // =====================================
 

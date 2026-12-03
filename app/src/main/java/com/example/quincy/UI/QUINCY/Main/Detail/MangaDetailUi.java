@@ -7,8 +7,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.cardview.widget.CardView;
-
 import com.bumptech.glide.Glide;
+
+import com.example.quincy.R;
 import com.example.quincy.data.model.MangaModel;
 
 import java.util.List;
@@ -331,5 +332,15 @@ public class MangaDetailUi {
         return text.substring(0, 1)
                 .toUpperCase(Locale.US)
                 + text.substring(1);
+    }
+
+    public void setFavoriteState(boolean isFavorite) {
+        if (btnFavorite == null) return;
+
+        btnFavorite.setImageResource(
+                isFavorite
+                        ? R.drawable.ic_favorite
+                        : R.drawable.ic_heart_outline
+        );
     }
 }

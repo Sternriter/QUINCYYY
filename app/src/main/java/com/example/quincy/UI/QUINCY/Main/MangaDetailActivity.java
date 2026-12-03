@@ -19,6 +19,10 @@ import com.example.quincy.UI.QUINCY.Main.Detail.MangaDetailUi;
 import com.example.quincy.data.model.ChapterResponse;
 import com.example.quincy.viewmodel.ChapterViewModel;
 import com.example.quincy.viewmodel.MangaViewModel;
+import com.example.quincy.data.model.MangaModel;
+import com.example.quincy.data.repository.GuestFavoriteRepository;
+import com.example.quincy.data.supabase.FavoriteRepository;
+import com.example.quincy.data.supabase.SupabaseSession;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +37,10 @@ public class MangaDetailActivity extends AppCompatActivity {
     private ChapterAdapter chapterAdapter;
     private TextView tvSeeMoreChapter;
     private String mangaId;
+    private MangaModel currentManga;
+    private boolean isFavorite = false;
+    private boolean favoriteStatusLoaded = false;
+    private boolean favoriteRequestInProgress = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -87,7 +95,7 @@ public class MangaDetailActivity extends AppCompatActivity {
     private void setupDetailUi() {
         detailUi.setupButtons(
                 this::finish,
-                () -> Toast.makeText(this, "Favorite", Toast.LENGTH_SHORT).show()
+                this::toggleFavorite
         );
     }
 
@@ -118,11 +126,224 @@ public class MangaDetailActivity extends AppCompatActivity {
     private void loadMangaDetail() {
         mangaViewModel.getMangaDetail(mangaId).observe(this, manga -> {
             if (manga != null) {
+                currentManga = manga;
                 detailUi.bindManga(manga);
+                loadFavoriteStatus();
             } else {
-                Toast.makeText(this, "Gagal memuat manga", Toast.LENGTH_SHORT).show();
+                Toast.makeText(
+                        this,
+                        "Gagal memuat manga",
+                        Toast.LENGTH_SHORT
+                ).show();
             }
         });
+    }
+
+
+    // Memeriksa apakah manga sudah menjadi favorit
+    private void loadFavoriteStatus() {
+
+        favoriteStatusLoaded = false;
+
+        // LOGIN MODE
+        if (SupabaseSession.isLoggedIn(this)) {
+
+            FavoriteRepository.isFavorite(
+                    this,
+                    mangaId,
+                    new FavoriteRepository.FavoriteStatusCallback() {
+
+                        @Override
+                        public void onResult(boolean favorite) {
+                            isFavorite = favorite;
+                            favoriteStatusLoaded = true;
+                            detailUi.setFavoriteState(isFavorite);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            favoriteStatusLoaded = false;
+
+                            Toast.makeText(
+                                    MangaDetailActivity.this,
+                                    message,
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+            );
+
+            return;
+        }
+
+        // GUEST MODE
+        if (SupabaseSession.isGuestMode(this)) {
+
+            isFavorite = GuestFavoriteRepository.isFavorite(
+                    this,
+                    mangaId
+            );
+
+            favoriteStatusLoaded = true;
+            detailUi.setFavoriteState(isFavorite);
+            return;
+        }
+
+        // BELUM LOGIN
+        isFavorite = false;
+        favoriteStatusLoaded = true;
+        detailUi.setFavoriteState(false);
+    }
+
+
+    // Aksi ketika tombol Favorite ditekan
+    private void toggleFavorite() {
+
+        if (currentManga == null) {
+            Toast.makeText(
+                    this,
+                    "Data manga belum dimuat",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        // Pastikan status favorit sudah diperiksa
+        if (!favoriteStatusLoaded) {
+            Toast.makeText(
+                    this,
+                    "Sedang memeriksa status Favorite",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        // Cegah klik berulang
+        if (favoriteRequestInProgress) {
+            return;
+        }
+
+        // LOGIN MODE
+        if (SupabaseSession.isLoggedIn(this)) {
+
+            favoriteRequestInProgress = true;
+
+            if (isFavorite) {
+
+                FavoriteRepository.removeFavorite(
+                        this,
+                        mangaId,
+                        new FavoriteRepository.FavoriteCallback() {
+
+                            @Override
+                            public void onSuccess() {
+                                favoriteRequestInProgress = false;
+                                isFavorite = false;
+
+                                detailUi.setFavoriteState(false);
+
+                                Toast.makeText(
+                                        MangaDetailActivity.this,
+                                        "Favorite dihapus",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                favoriteRequestInProgress = false;
+
+                                Toast.makeText(
+                                        MangaDetailActivity.this,
+                                        message,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        }
+                );
+
+            } else {
+
+                FavoriteRepository.addFavorite(
+                        this,
+                        mangaId,
+                        new FavoriteRepository.FavoriteCallback() {
+
+                            @Override
+                            public void onSuccess() {
+                                favoriteRequestInProgress = false;
+                                isFavorite = true;
+
+                                detailUi.setFavoriteState(true);
+
+                                Toast.makeText(
+                                        MangaDetailActivity.this,
+                                        "Berhasil ditambahkan ke Favorite",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                favoriteRequestInProgress = false;
+
+                                Toast.makeText(
+                                        MangaDetailActivity.this,
+                                        message,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        }
+                );
+            }
+
+            return;
+        }
+
+        // GUEST MODE
+        if (SupabaseSession.isGuestMode(this)) {
+
+            if (isFavorite) {
+
+                GuestFavoriteRepository.removeFavorite(
+                        this,
+                        mangaId
+                );
+
+                isFavorite = false;
+
+                Toast.makeText(
+                        this,
+                        "Favorite dihapus",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+            } else {
+
+                GuestFavoriteRepository.addFavorite(
+                        this,
+                        currentManga
+                );
+
+                isFavorite = true;
+
+                Toast.makeText(
+                        this,
+                        "Berhasil ditambahkan ke Favorite",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+
+            detailUi.setFavoriteState(isFavorite);
+            return;
+        }
+
+        // BELUM LOGIN DAN BUKAN GUEST
+        Toast.makeText(
+                this,
+                "Silakan login atau lanjutkan sebagai Guest",
+                Toast.LENGTH_SHORT
+        ).show();
     }
 
     // tampilkan 30 chapter terbaru

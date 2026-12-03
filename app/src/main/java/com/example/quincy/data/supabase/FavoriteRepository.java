@@ -4,6 +4,7 @@ package com.example.quincy.data.supabase;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.net.Uri;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -31,6 +32,11 @@ public class FavoriteRepository {
 
     public interface FavoriteListCallback {
         void onSuccess(List<String> mangaIds);
+        void onError(String message);
+    }
+
+    public interface FavoriteStatusCallback {
+        void onResult(boolean isFavorite);
         void onError(String message);
     }
 
@@ -120,6 +126,152 @@ public class FavoriteRepository {
                     "Terjadi kesalahan: " + e.getMessage()
             );
         }
+    }
+
+    // HAPUS FAVORIT
+    public static void removeFavorite(
+            Context context,
+            String mangaId,
+            FavoriteCallback callback
+    ) {
+        String userId = SupabaseSession.getUserId(context);
+        String accessToken = SupabaseSession.getAccessToken(context);
+
+        if (userId == null || userId.isEmpty()
+                || accessToken == null || accessToken.isEmpty()) {
+            callback.onError("Silakan login terlebih dahulu.");
+            return;
+        }
+
+        String endpoint = "/rest/v1/favorites"
+                + "?user_id=eq." + Uri.encode(userId)
+                + "&manga_id=eq." + Uri.encode(mangaId);
+
+        Request request = SupabaseClient
+                .createAuthenticatedRequest(endpoint, accessToken)
+                .addHeader("Prefer", "return=minimal")
+                .delete()
+                .build();
+
+        SupabaseClient.getClient().newCall(request)
+                .enqueue(new Callback() {
+
+                    @Override
+                    public void onFailure(Call call, IOException e) {
+                        handler.post(() ->
+                                callback.onError(
+                                        "Gagal menghubungi Supabase: "
+                                                + e.getMessage()
+                                )
+                        );
+                    }
+
+                    @Override
+                    public void onResponse(
+                            Call call,
+                            Response response
+                    ) throws IOException {
+
+                        int statusCode = response.code();
+
+                        String result = response.body() != null
+                                ? response.body().string()
+                                : "";
+
+                        response.close();
+
+                        if (statusCode >= 200 && statusCode < 300) {
+                            handler.post(callback::onSuccess);
+                        } else {
+                            handler.post(() ->
+                                    callback.onError(
+                                            "HTTP " + statusCode + ": " + result
+                                    )
+                            );
+                        }
+                    }
+                });
+    }
+
+    // CEK STATUS FAVORIT
+    public static void isFavorite(
+            Context context,
+            String mangaId,
+            FavoriteStatusCallback callback
+    ) {
+        String userId = SupabaseSession.getUserId(context);
+        String accessToken = SupabaseSession.getAccessToken(context);
+
+        if (userId == null || userId.isEmpty()
+                || accessToken == null || accessToken.isEmpty()) {
+            callback.onError("Silakan login terlebih dahulu.");
+            return;
+        }
+
+        String endpoint = "/rest/v1/favorites"
+                + "?select=manga_id"
+                + "&user_id=eq." + Uri.encode(userId)
+                + "&manga_id=eq." + Uri.encode(mangaId)
+                + "&limit=1";
+
+        Request request = SupabaseClient
+                .createAuthenticatedRequest(endpoint, accessToken)
+                .get()
+                .build();
+
+        SupabaseClient.getClient().newCall(request)
+                .enqueue(new Callback() {
+
+                    @Override
+                    public void onFailure(Call call, IOException e) {
+                        handler.post(() ->
+                                callback.onError(
+                                        "Gagal menghubungi Supabase: "
+                                                + e.getMessage()
+                                )
+                        );
+                    }
+
+                    @Override
+                    public void onResponse(
+                            Call call,
+                            Response response
+                    ) throws IOException {
+
+                        int statusCode = response.code();
+
+                        String result = response.body() != null
+                                ? response.body().string()
+                                : "";
+
+                        response.close();
+
+                        if (statusCode < 200 || statusCode >= 300) {
+                            handler.post(() ->
+                                    callback.onError(
+                                            "HTTP " + statusCode + ": " + result
+                                    )
+                            );
+                            return;
+                        }
+
+                        try {
+                            JSONArray array = new JSONArray(result);
+                            boolean favorite = array.length() > 0;
+
+                            handler.post(() ->
+                                    callback.onResult(favorite)
+                            );
+
+                        } catch (Exception e) {
+                            handler.post(() ->
+                                    callback.onError(
+                                            "Gagal membaca data: " + e.getMessage()
+                                    )
+                            );
+                        }
+                    }
+                });
     }
 
     // AMBIL DAFTAR FAVORIT
