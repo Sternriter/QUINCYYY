@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark">
 
-    <!-- Header -->
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
@@ -30,13 +29,58 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/tvTitle" />
 
-    <!-- Empty state (nanti di-hide kalau data ada) -->
+    <LinearLayout
+        android:id="@+id/layoutFavoriteActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="visible"
+        app:layout_constraintTop_toBottomOf="@id/tvTitle">
+
+        <Button
+            android:id="@+id/btnManageFavorite"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="Pilih"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/btnCancelSelection"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:text="Batal"
+            android:textAllCaps="false"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Daftar manga favorit -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvFavorite"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/layoutFavoriteActions"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Empty State -->
     <LinearLayout
         android:id="@+id/layoutEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
+        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -50,6 +94,7 @@
                 android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_heart_outline" />
+
         </FrameLayout>
 
         <TextView
@@ -69,6 +114,7 @@
             android:text="Ayo tambahkan manga favorit mu\nPencet tanda love ya\nCihuy"
             android:textColor="@color/text_subtitle"
             android:textSize="13sp" />
+
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
