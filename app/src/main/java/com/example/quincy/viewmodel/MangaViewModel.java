@@ -101,6 +101,12 @@ public class MangaViewModel extends ViewModel {
                 : new ArrayList<>();
     }
 
+    // reset seluruh filter pencarian
+    public void clearFilters() {
+        selectedGenreIds.clear();
+        selectedStatuses.clear();
+    }
+
     // detail
     public LiveData<MangaModel> getMangaDetail(String mangaId) {
         return mangaRepository.getMangaDetail(mangaId);

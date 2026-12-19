@@ -43,10 +43,14 @@ public class GuestHistoryRepository {
 
     // Menyimpan perubahan history
     private static void saveData(Context context, JSONArray data) {
-        getPreferences(context)
+        boolean success = getPreferences(context)
                 .edit()
                 .putString(KEY_HISTORY, data.toString())
-                .apply();
+                .commit();
+
+        if (!success) {
+            throw new IllegalStateException("Gagal menyimpan history Guest.");
+        }
     }
 
     // Mencari data berdasarkan manga dan chapter
@@ -139,7 +143,8 @@ public class GuestHistoryRepository {
 
             // Urutkan berdasarkan waktu terbaru
             Collections.sort(items, (a, b) ->
-                    b.updatedAt.compareTo(a.updatedAt)
+                    String.valueOf(b.updatedAt)
+                            .compareTo(String.valueOf(a.updatedAt))
             );
 
             if (callback != null) {
@@ -205,7 +210,6 @@ public class GuestHistoryRepository {
             JSONObject item = data.getJSONObject(index);
 
             item.put("page", Math.max(1, page));
-            item.put("updated_at", getCurrentTime());
 
             saveData(context, data);
 
@@ -261,7 +265,7 @@ public class GuestHistoryRepository {
         getPreferences(context)
                 .edit()
                 .remove(KEY_HISTORY)
-                .apply();
+                .commit();
     }
 
     // Waktu UTC

@@ -40,6 +40,7 @@ public class ReaderActivity extends AppCompatActivity {
 
     private int lastSavedPage = -1;
     private boolean restoringProgress = false;
+    private int chapterRequestId = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,7 +98,14 @@ public class ReaderActivity extends AppCompatActivity {
     }
 
     // Mengambil chapter
+// Mengambil chapter
     private void loadChapter(String id) {
+
+        // Simpan progres chapter sebelumnya sebelum berpindah
+        saveCurrentProgress();
+
+        // Nomor request terbaru
+        final int requestId = ++chapterRequestId;
 
         api.getChapterDetail(id).enqueue(
                 new Callback<ApiResponse<ChapterDetailData>>() {
@@ -107,6 +115,12 @@ public class ReaderActivity extends AppCompatActivity {
                             Call<ApiResponse<ChapterDetailData>> call,
                             Response<ApiResponse<ChapterDetailData>> res
                     ) {
+
+                        // Abaikan respons dari request lama
+                        if (requestId != chapterRequestId) {
+                            return;
+                        }
+
                         if (!res.isSuccessful()
                                 || res.body() == null
                                 || !res.body().isSuccess()
@@ -124,6 +138,12 @@ public class ReaderActivity extends AppCompatActivity {
                             Call<ApiResponse<ChapterDetailData>> call,
                             Throwable t
                     ) {
+
+                        // Abaikan kegagalan request lama
+                        if (requestId != chapterRequestId) {
+                            return;
+                        }
+
                         error();
                     }
                 }
@@ -435,15 +455,14 @@ public class ReaderActivity extends AppCompatActivity {
     }
 
     // Klik chapter popup
+// Klik chapter popup
     private void openChapter(ChapterResponse.ChapterModel chapter) {
 
         if (chapter == null) return;
 
         closePopup();
 
-        currentChapterId = chapter.getChapterId();
-
-        loadChapter(currentChapterId);
+        loadChapter(chapter.getChapterId());
     }
 
     // Tutup popup
@@ -498,5 +517,11 @@ public class ReaderActivity extends AppCompatActivity {
                 "Gagal memuat chapter",
                 Toast.LENGTH_SHORT
         ).show();
+    }
+
+    @Override
+    protected void onPause() {
+        saveCurrentProgress();
+        super.onPause();
     }
 }

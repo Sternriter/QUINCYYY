@@ -98,6 +98,8 @@ public class HistoryRepository {
             return;
         }
 
+        final String chapterReadAt = getCurrentTime();
+
         try {
             String filter = "?select=id"
                     + "&user_id=eq." + encode(userId)
@@ -140,7 +142,7 @@ public class HistoryRepository {
 
                                 JSONObject data = new JSONObject();
                                 data.put("chapter_number", chapterNumber);
-                                data.put("updated_at", getCurrentTime());
+                                data.put("updated_at", chapterReadAt);
 
                                 String endpoint = "/rest/v1/history"
                                         + "?user_id=eq." + encode(userId)
@@ -488,7 +490,6 @@ public class HistoryRepository {
 
             JSONObject json = new JSONObject();
             json.put("page", Math.max(1, page));
-            json.put("updated_at", getCurrentTime());
 
             RequestBody body = RequestBody.create(
                     json.toString(), JSON);
