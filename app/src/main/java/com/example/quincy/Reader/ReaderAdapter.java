@@ -7,8 +7,10 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import com.bumptech.glide.Glide;
+
 import com.example.quincy.R;
 import com.example.quincy.data.model.ChapterDetailData;
 
@@ -47,20 +49,32 @@ public class ReaderAdapter
 
     @Override
     public void onBindViewHolder(
-            @NonNull Holder holder, int position) {
+            @NonNull Holder holder,
+            int position) {
 
         String url = chapter.buildPageUrl(pages.get(position));
 
-        // tampilkan gambar HD e
+        // Bersihkan gambar sebelumnya dari holder yang digunakan ulang
+        Glide.with(holder.itemView.getContext())
+                .clear(holder.image);
+
+        // Tampilkan slot hitam selama gambar dimuat
+        holder.image.setImageDrawable(
+                new ColorDrawable(Color.BLACK)
+        );
+
+        // Muat gambar halaman
         Glide.with(holder.itemView.getContext())
                 .load(url)
+                .placeholder(new ColorDrawable(Color.BLACK))
+                .error(new ColorDrawable(Color.BLACK))
                 .dontTransform()
                 .override(
                         com.bumptech.glide.request.target.Target.SIZE_ORIGINAL
                 )
                 .into(holder.image);
 
-        // tap halaman e
+        // Tap halaman untuk menampilkan/menyembunyikan bar
         holder.itemView.setOnClickListener(v -> onClick.run());
     }
 

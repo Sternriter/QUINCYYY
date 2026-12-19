@@ -21,6 +21,9 @@ import com.example.quincy.viewmodel.ChapterViewModel;
 import com.example.quincy.data.repository.GuestHistoryRepository;
 import com.example.quincy.data.supabase.HistoryRepository;
 import com.example.quincy.data.supabase.SupabaseSession;
+import com.example.quincy.Reader.Gesture.ReaderGestureHelper;
+import com.example.quincy.Reader.Gesture.ReaderGestureHint;
+import com.example.quincy.UI.QUINCY.Main.MangaDetailActivity;
 
 import java.util.*;
 
@@ -35,12 +38,13 @@ public class ReaderActivity extends AppCompatActivity {
     private ApiService api;
     private ChapterViewModel chapterVM;
     private PopupWindow chapterPopup;
-
     private String currentMangaId, currentChapterId;
-
     private int lastSavedPage = -1;
     private boolean restoringProgress = false;
     private int chapterRequestId = 0;
+    private ReaderGestureHelper gestureHelper;
+    private ReaderGestureHint gestureHint;
+    private String nextChapterId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +54,14 @@ public class ReaderActivity extends AppCompatActivity {
         reader = findViewById(R.id.recyclerReader);
         manager = new LinearLayoutManager(this);
         reader.setLayoutManager(manager);
+
+        gestureHint = new ReaderGestureHint(this);
+
+        gestureHelper = new ReaderGestureHelper(
+                reader,
+                gestureHint,
+                this::handleNextChapterGesture
+        );
 
         txtChapter = findViewById(R.id.txtChapter);
         txtPage = findViewById(R.id.txtPage);
@@ -97,9 +109,34 @@ public class ReaderActivity extends AppCompatActivity {
         loadChapter(id);
     }
 
-    // Mengambil chapter
+    private void handleNextChapterGesture() {
+
+        if (nextChapterId != null && !nextChapterId.isEmpty()) {
+
+            loadChapter(nextChapterId);
+
+        } else {
+
+            if (currentMangaId == null) return;
+
+            Intent intent = new Intent(
+                    this,
+                    MangaDetailActivity.class
+            );
+
+            intent.putExtra("MANGA_ID", currentMangaId);
+
+            startActivity(intent);
+            finish();
+        }
+    }
+
 // Mengambil chapter
     private void loadChapter(String id) {
+
+        if (gestureHelper != null) {
+            gestureHelper.reset();
+        }
 
         // Simpan progres chapter sebelumnya sebelum berpindah
         saveCurrentProgress();
@@ -156,6 +193,7 @@ public class ReaderActivity extends AppCompatActivity {
 
         currentMangaId = chapter.getMangaId();
         currentChapterId = chapter.getChapterId();
+        nextChapterId = chapter.getNextChapterId();
 
         lastSavedPage = -1;
 

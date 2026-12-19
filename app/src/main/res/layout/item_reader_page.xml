@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white">
+    android:orientation="vertical"
+    android:background="#000000">
 
-    <ImageView
-        android:id="@+id/imgPage"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:adjustViewBounds="true"
-        android:scaleType="fitCenter"
-        android:contentDescription="Manga page" />
+        android:minHeight="320dp"
+        android:background="#000000">
 
-</FrameLayout>
+        <ImageView
+            android:id="@+id/imgPage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:scaleType="fitCenter"
+            android:background="#000000"
+            android:contentDescription="Manga page" />
+
+    </FrameLayout>
+
+    <View
+        android:id="@+id/pageDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#555555" />
+
+</LinearLayout>

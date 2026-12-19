@@ -6,6 +6,9 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.Gravity;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -39,6 +42,24 @@ public class FragmentAboutAccount extends Fragment {
 
         super.onViewCreated(view, savedInstanceState);
 
+        // Tampilkan informasi akun
+        String username = SupabaseSession.getUsername(requireContext());
+        String email = SupabaseSession.getUserEmail(requireContext());
+
+        android.widget.TextView tvUsername =
+                view.findViewById(R.id.tvUsernameValue);
+
+        android.widget.TextView tvEmail =
+                view.findViewById(R.id.tvEmailValue);
+
+        tvUsername.setText(
+                username.isEmpty() ? "-" : username
+        );
+
+        tvEmail.setText(
+                email == null || email.isEmpty() ? "-" : email
+        );
+
         // Tombol kembali
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 requireActivity()
@@ -52,37 +73,59 @@ public class FragmentAboutAccount extends Fragment {
         btnLogout.setOnClickListener(v -> showLogoutDialog());
     }
 
+
     private void showLogoutDialog() {
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Yakin ingin Logout dari akun?")
-                .setMessage(
-                        "History dan Favorite kamu tidak akan terlihat " +
-                                "setelah Logout. Namun, seluruh data tetap tersimpan " +
-                                "di akun dan akan muncul kembali ketika kamu Login " +
-                                "menggunakan akun yang sama."
-                )
-                .setNegativeButton("Batal", (dialog, which) -> {
-                    dialog.dismiss();
-                })
-                .setPositiveButton("Logout", (dialog, which) -> {
+        View dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_logout, null);
 
-                    // Hapus sesi lokal
-                    SupabaseSession.clearSession(requireContext());
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setView(dialogView)
+                .create();
 
-                    // Kembali ke LoginActivity dan hapus halaman sebelumnya
-                    Intent intent = new Intent(
-                            requireActivity(),
-                            LoginActivity.class
-                    );
+        TextView btnCancel =
+                dialogView.findViewById(R.id.btnCancelLogout);
 
-                    intent.setFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK |
-                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    );
+        TextView btnConfirm =
+                dialogView.findViewById(R.id.btnConfirmLogout);
 
-                    startActivity(intent);
-                })
-                .show();
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnConfirm.setOnClickListener(v -> {
+
+            SupabaseSession.clearSession(requireContext());
+
+            Intent intent = new Intent(
+                    requireActivity(),
+                    LoginActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK |
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+            dialog.dismiss();
+        });
+
+        dialog.show();
+
+        Window window = dialog.getWindow();
+
+        if (window != null) {
+            window.setBackgroundDrawableResource(
+                    android.R.color.transparent
+            );
+
+            window.setLayout(
+                    (int) (320 * getResources()
+                            .getDisplayMetrics().density),
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+
+            window.setGravity(Gravity.CENTER);
+        }
     }
+
 }

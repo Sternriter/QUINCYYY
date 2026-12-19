@@ -13,6 +13,7 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
+
         <!-- Poster -->
         <ImageView
             android:id="@+id/ivMangaPoster"
@@ -232,12 +233,14 @@
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="8dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:padding="11dp"
+                android:background="@drawable/bg_detail_action"
                 android:src="@drawable/ic_back"
                 android:contentDescription="@null"
                 app:tint="#FFFFFF" />
+
 
             <View
                 android:layout_width="0dp"
@@ -246,12 +249,14 @@
 
             <ImageView
                 android:id="@+id/btnFavorite"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="8dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:padding="11dp"
+                android:background="@drawable/bg_detail_action"
                 android:src="@drawable/ic_favorite"
                 android:contentDescription="@null"
                 app:tint="#FFFFFF" />
+
 
         </LinearLayout>
 

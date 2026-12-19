@@ -77,6 +77,20 @@ public class SeeMoreActivity extends AppCompatActivity {
         gridLayoutManager =
                 new GridLayoutManager(this, 3);
 
+        int spacing = (int) (8 * getResources().getDisplayMetrics().density);
+
+        rvSeeMoreGrid.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override
+            public void getItemOffsets(
+                    android.graphics.Rect outRect,
+                    View view,
+                    RecyclerView parent,
+                    RecyclerView.State state
+            ) {
+                outRect.set(spacing, spacing, spacing, spacing);
+            }
+        });
+
         rvSeeMoreGrid.setLayoutManager(
                 gridLayoutManager
         );

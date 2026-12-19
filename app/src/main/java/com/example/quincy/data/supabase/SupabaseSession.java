@@ -34,6 +34,12 @@ public class SupabaseSession {
         if (user != null) {
             editor.putString("user_id", user.optString("id", ""));
             editor.putString("user_email", user.optString("email", ""));
+
+            JSONObject metadata = user.optJSONObject("user_metadata");
+
+            if (metadata != null) {
+                editor.putString("username", metadata.optString("username", ""));
+            }
         }
 
         editor.putBoolean("guest_mode", false);
@@ -58,6 +64,11 @@ public class SupabaseSession {
     public static String getUserEmail(Context context) {
         return getPreferences(context)
                 .getString("user_email", null);
+    }
+
+    public static String getUsername(Context context) {
+        return getPreferences(context)
+                .getString("username", "");
     }
 
     public static boolean isLoggedIn(Context context) {
